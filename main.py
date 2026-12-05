@@ -16,19 +16,61 @@ from generate_all_channels_overlapped_continuous_bits_eye_pattern import *
 from generate_normal_eye_pattern import *
 
 
+DESCRIPTION = """\
+オシロスコープ (Tektronix) で保存した CSV からアイパターンを生成します。
+サンプル間隔・レコード長・チャネル名などは CSV のヘッダーから読み取ります。"""
+
+EPILOG = """\
+モード (--mode):
+  all     normal と uart の両方 (既定)
+  normal  通常のアイパターン。波形からクロックを再生し、2 UI 幅の濃度マップで描画。
+          アイ高さ・アイ幅・ジッタも表示
+  uart    UART 用の図
+            - 単純なアイパターン (サンプル 0 から 1 ビットごとに区切って重ねる)
+            - 同じ値の連続数 n ごとのアイパターン (エッジ起点、窓 (n+1)T)
+          ※ 送信データを前提とします: 1 フレーム 12 ビット (スタート + データ 8 + 偶数パリティ
+             + ストップ 2)、データ値は 1,2,3,... と増加
+
+出力ファイル (--outdir 内、<name> は CSV パスから .csv を除き / を _ に置換したもの):
+  normal_eye_<name>_<CH>.png        通常のアイパターン (チャネルごと)
+  <name>_ch<N>.png                  単純なアイパターン (チャネルごと)
+  <name>.png                        単純なアイパターン (全チャネル重ね描き)
+  <name>_continuous<n>_ch<N>.png    連続数 n のアイパターン (チャネルごと)
+  <name>_continuous<n>.png          連続数 n のアイパターン (全チャネル重ね描き)
+
+実行例:
+  python3 main.py data/tx10-raw_ALL.csv
+      ファイル名の tx10 から 10 Mbps とみなし、全種類の図を出力
+  python3 main.py data/tx15-equ-adj_ALL.csv --mode normal --outdir out
+      通常のアイパターンだけを out/ に出力
+  python3 main.py capture.csv 12.5 --mode uart
+      ビットレートを 12.5 Mbps と指定して UART 用の図だけを出力
+  python3 main.py sine50.csv --sine-mhz 50
+      50 MHz のサイン波として通常のアイパターンを出力"""
+
+
 def parse_args():
-  p = argparse.ArgumentParser(description="Generate eye patterns from oscilloscope CSV data.")
-  p.add_argument("csv_path")
-  p.add_argument("bit_rate_mbps", nargs="?", type=np.float64,
-                 help="bit rate [Mbps] (default: taken from a 'tx<N>' file name, e.g. tx10 -> 10 Mbps)")
-  p.add_argument("--sine-mhz", type=np.float64,
-                 help="the signal is a sine wave of this frequency [MHz] (eye UI = half period)")
-  p.add_argument("--mode", choices=["all", "normal", "uart"],
-                 help="normal: conventional eye only, uart: UART specific eyes only (default: all; normal for --sine-mhz)")
-  p.add_argument("--threshold", type=np.float64, help="threshold voltage for the normal eye (default: auto)")
-  p.add_argument("--clock", choices=["auto", "fit", "nominal"], default="auto",
-                 help="normal eye clock: fit = fitted rate, nominal = given rate (default: auto, fit with fallback)")
-  p.add_argument("--outdir", default=".", help="output directory")
+  p = argparse.ArgumentParser(description=DESCRIPTION, epilog=EPILOG,
+                              formatter_class=argparse.RawDescriptionHelpFormatter)
+  p.add_argument("csv_path", metavar="CSV", help="オシロスコープで保存した CSV ファイル")
+  p.add_argument("bit_rate_mbps", metavar="BIT_RATE", nargs="?", type=np.float64,
+                 help="ビットレート [Mbps]。省略時はファイル名の tx<N> から取得 (例: tx10 → 10 Mbps)")
+
+  g = p.add_argument_group("出力")
+  g.add_argument("--mode", choices=["all", "normal", "uart"],
+                 help="生成する図の種類 (既定: all、--sine-mhz 指定時は normal)")
+  g.add_argument("--outdir", metavar="DIR", default=".", help="出力先ディレクトリ (既定: カレントディレクトリ)")
+
+  g = p.add_argument_group("信号")
+  g.add_argument("--sine-mhz", metavar="FREQ", type=np.float64,
+                 help="信号を FREQ [MHz] のサイン波として扱う (半周期を 1 UI とする)。BIT_RATE は不要")
+
+  g = p.add_argument_group("通常のアイパターン (--mode normal) の設定")
+  g.add_argument("--threshold", metavar="VOLT", type=np.float64,
+                 help="エッジ判定のしきい値 [V] (既定: 振幅の中点を自動で使用)")
+  g.add_argument("--clock", choices=["auto", "fit", "nominal"], default="auto",
+                 help="クロック再生の方法。fit: 周波数も推定、nominal: 指定レートに固定し位相のみ推定、"
+                      "auto: fit を試し、ジッタが大きく推定できないときは nominal (既定: auto)")
   return p.parse_args()
 
 
