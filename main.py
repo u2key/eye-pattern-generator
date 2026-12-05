@@ -87,7 +87,8 @@ def parse_args(argv=None):
   g.add_argument("--title", metavar="TEXT", help="タイトルのベース文字列 (既定: CSV 名 + ビットレートなど)")
   g.add_argument("--chN-suffix", metavar="TEXT", dest="_doc_suffix",
                  help="チャネル N のタイトルに付ける接尾辞。N は 0 から (ch0 = CSV の最初のチャネル)。"
-                      "例: --ch0-suffix \" (系統A)\" (既定: \" CH1\" のように CSV のチャネル名)")
+                      "例: --ch0-suffix \" (系統A)\" (既定: \" CH1\" のように CSV のチャネル名)。"
+                      "全チャネルの図の凡例には、前後の空白と括弧を除いた接尾辞 (例: 系統A) を使用")
   g.add_argument("--chN-title", metavar="TEXT", dest="_doc_title",
                  help="チャネル N のタイトル全体を指定 (--title と接尾辞より優先)")
   g.add_argument("--x-label", metavar="TEXT", help="横軸ラベル (既定: \"Time [ns]\" など)")

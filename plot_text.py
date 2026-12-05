@@ -19,6 +19,8 @@ from matplotlib import font_manager
 JAPANESE_FONTS = ["Noto Sans CJK JP", "IPAexGothic", "IPAGothic", "TakaoGothic", "VL Gothic",
                   "Hiragino Sans", "Yu Gothic", "Meiryo", "MS Gothic", "Noto Sans JP"]
 
+BRACKETS = {("(", ")"), ("（", "）"), ("[", "]"), ("［", "］"), ("「", "」"), ("【", "】"), ("<", ">"), ("〈", "〉")}
+
 CHANNEL_OPTION = re.compile(r"^--ch(\d+)-(title|suffix)(?:=(.*))?$", re.DOTALL)
 
 
@@ -60,6 +62,13 @@ class PlotText:
     if channel is not None:
       text += self.channel_suffix.get(channel, f" {channel_name}")
     return text + detail + ("" if custom else info)
+
+  def legend_name(self, channel, channel_name):
+    """Legend entry of a channel: its --chN-suffix without surrounding spaces / brackets, else the channel name."""
+    suffix = self.channel_suffix.get(channel, "").strip()
+    while len(suffix) >= 2 and (suffix[0], suffix[-1]) in BRACKETS:
+      suffix = suffix[1:-1].strip()
+    return suffix if suffix else channel_name
 
   def xlabel(self, default):
     return default if self.x_label is None else self.x_label

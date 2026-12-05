@@ -17,7 +17,7 @@ def generate_all_channels_overlapped_eye_pattern(csv_name, bit_rate_mbps, sample
   if len(CHANNEL_COLORS) < number_of_channels:
     print(f"The data contain {number_of_channels} column, but {len(CHANNEL_COLORS)} colors are specified")
     exit(1)
-  names = channel_names or [f"ch{c}" for c in range(number_of_channels)]
+  names = [text.legend_name(c, channel_names[c] if channel_names else f"ch{c}") for c in range(number_of_channels)]
   bit_middle_ns = samples_per_window / 2 * sample_interval_ns
   print(f"Bit Middle: {bit_middle_ns} ns")
   window_ns = samples_per_window * sample_interval_ns
