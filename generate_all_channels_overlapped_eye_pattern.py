@@ -5,10 +5,11 @@ import matplotlib
 matplotlib.interactive(False)
 import matplotlib.pyplot as plt
 from eye_density import draw_multi_density, CHANNEL_COLORS
+from plot_text import PlotText
 from generate_simple_eye_pattern import folded_histogram, finish_uart_axes, uart_voltage_edges, X_BINS_PER_UI
 
 
-def generate_all_channels_overlapped_eye_pattern(csv_name, bit_rate_mbps, samples_per_window, sample_interval_ns, data, channel_names=None):
+def generate_all_channels_overlapped_eye_pattern(csv_name, bit_rate_mbps, samples_per_window, sample_interval_ns, data, channel_names=None, text=PlotText()):
   print(f"################################################")
   print(f"  Generate All Channels Overlapped Eye-Pattern")
   print(f"################################################")
@@ -28,7 +29,7 @@ def generate_all_channels_overlapped_eye_pattern(csv_name, bit_rate_mbps, sample
   draw_multi_density(ax, hists, xedges, yedges, names)
   ax.axvline(bit_middle_ns, color="red", linewidth=0.8)
   ax.set_xlim(0.0, window_ns)
-  finish_uart_axes(ax, f"{csv_name}: {bit_rate_mbps} Mbps, all channels")
+  finish_uart_axes(ax, text.title(csv_name, info=f": {bit_rate_mbps} Mbps, all channels"), text)
   fig.tight_layout()
   fig.savefig(f"{csv_name}.png", dpi=150)
   plt.close(fig)

@@ -20,6 +20,7 @@ import matplotlib.pyplot as plt
 from matplotlib.colors import LogNorm
 from edge_detection import find_crossings
 from eye_density import densify, EYE_CMAP
+from plot_text import PlotText
 
 
 def recover_clock(crossings, ui_samples, mode="auto"):
@@ -146,7 +147,7 @@ def format_metrics(m, units="V", sine=False):
 
 
 
-def generate_normal_eye_pattern(csv_name, waveform, ui_ns, threshold=None, sine_freq_mhz=None, outdir=".", clock="auto"):
+def generate_normal_eye_pattern(csv_name, waveform, ui_ns, threshold=None, sine_freq_mhz=None, outdir=".", clock="auto", text=PlotText()):
   print(f"###############################")
   print(f"  Generate Normal Eye-Pattern")
   print(f"###############################")
@@ -162,9 +163,9 @@ def generate_normal_eye_pattern(csv_name, waveform, ui_ns, threshold=None, sine_
       print(f"{name}: not enough threshold crossings, skipped")
       continue
     x, vs, m = result
-    text = format_metrics(m, units, sine)
+    metrics_text = format_metrics(m, units, sine)
     print(f"threshold {m['threshold']:.3f} {units}")
-    print(text)
+    print(metrics_text)
     results.append((name, m))
 
     # Display both neighbouring copies so the 2 UI window is filled
@@ -181,17 +182,17 @@ def generate_normal_eye_pattern(csv_name, waveform, ui_ns, threshold=None, sine_
     ax.axvline(0.0, color="red", linewidth=0.8)
     for edge in (-0.5, 0.5):
       ax.axvline(edge * m["ui_ns"], color="#888888", linewidth=0.6, linestyle=":")
-    ax.text(1.02, 1.0, text, transform=ax.transAxes, va="top", ha="left",
+    ax.text(1.02, 1.0, metrics_text, transform=ax.transAxes, va="top", ha="left",
             family="monospace", fontsize=8, color="black",
             bbox=dict(facecolor="white", edgecolor="#bbbbbb"))
     ax.set_xlim(-m["ui_ns"], m["ui_ns"])
     ax.set_ylim(*y_range)
-    ax.set_xlabel("Time from eye centre [ns]  (span = 2 UI)")
-    ax.set_ylabel(f"Voltage [{units}]")
+    ax.set_xlabel(text.xlabel("Time from eye centre [ns]  (span = 2 UI)"))
+    ax.set_ylabel(text.ylabel(f"Voltage [{units}]"))
     if sine:
-      ax.set_title(f"{csv_name} {name}: {sine_freq_mhz:g} MHz sine")
+      ax.set_title(text.title(csv_name, channel, name, info=f": {sine_freq_mhz:g} MHz sine"))
     else:
-      ax.set_title(f"{csv_name} {name}: {1.0e+3 / ui_ns:g} Mbps")
+      ax.set_title(text.title(csv_name, channel, name, info=f": {1.0e+3 / ui_ns:g} Mbps"))
     fig.tight_layout()
     fig.savefig(f"{outdir}/normal_eye_{csv_name}_{name}.png", dpi=150)
     plt.close(fig)

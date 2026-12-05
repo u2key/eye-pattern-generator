@@ -3,6 +3,7 @@
 import argparse
 import os
 import re
+import sys
 import numpy as np
 import matplotlib
 matplotlib.interactive(False)
@@ -14,6 +15,7 @@ from collect_continuous_bits_data import *
 from generate_continuous_bits_eye_pattern import *
 from generate_all_channels_overlapped_continuous_bits_eye_pattern import *
 from generate_normal_eye_pattern import *
+from plot_text import PlotText, extract_channel_options
 
 
 DESCRIPTION = """\
@@ -46,10 +48,19 @@ EPILOG = """\
   python3 main.py capture.csv 12.5 --mode uart
       ビットレートを 12.5 Mbps と指定して UART 用の図だけを出力
   python3 main.py sine50.csv --sine-mhz 50
-      50 MHz のサイン波として通常のアイパターンを出力"""
+      50 MHz のサイン波として通常のアイパターンを出力
+  python3 main.py data/tx10-raw_ALL.csv --title "200 m ツイストペア 10 Mbps" \\
+      --ch0-suffix " (系統A)" --ch1-suffix " (系統B)" --ch2-suffix " (系統C)" --y-label "電圧 [V]"
+      タイトルを「200 m ツイストペア 10 Mbps (系統A)」などにし、縦軸ラベルを変更
+
+タイトルの決まり方:
+  チャネルごとの図   --chN-title があればそれ、なければ (--title または自動) + (--chN-suffix または " CH名")
+  全チャネルの図     --title、なければ自動
+  連続数ごとの図では、ファイルを区別するため常に " (n = 3)" のように連続数を付加します。
+  --title を指定した場合、自動タイトルに含まれるビットレートや本数は付きません。"""
 
 
-def parse_args():
+def parse_args(argv=None):
   p = argparse.ArgumentParser(description=DESCRIPTION, epilog=EPILOG,
                               formatter_class=argparse.RawDescriptionHelpFormatter)
   p.add_argument("csv_path", metavar="CSV", help="オシロスコープで保存した CSV ファイル")
@@ -71,7 +82,25 @@ def parse_args():
   g.add_argument("--clock", choices=["auto", "fit", "nominal"], default="auto",
                  help="クロック再生の方法。fit: 周波数も推定、nominal: 指定レートに固定し位相のみ推定、"
                       "auto: fit を試し、ジッタが大きく推定できないときは nominal (既定: auto)")
-  return p.parse_args()
+
+  g = p.add_argument_group("タイトル・軸ラベル (全種類の図に共通)")
+  g.add_argument("--title", metavar="TEXT", help="タイトルのベース文字列 (既定: CSV 名 + ビットレートなど)")
+  g.add_argument("--chN-suffix", metavar="TEXT", dest="_doc_suffix",
+                 help="チャネル N のタイトルに付ける接尾辞。N は 0 から (ch0 = CSV の最初のチャネル)。"
+                      "例: --ch0-suffix \" (系統A)\" (既定: \" CH1\" のように CSV のチャネル名)")
+  g.add_argument("--chN-title", metavar="TEXT", dest="_doc_title",
+                 help="チャネル N のタイトル全体を指定 (--title と接尾辞より優先)")
+  g.add_argument("--x-label", metavar="TEXT", help="横軸ラベル (既定: \"Time [ns]\" など)")
+  g.add_argument("--y-label", metavar="TEXT", help="縦軸ラベル (既定: \"Voltage [V]\")")
+
+  argv = sys.argv[1:] if argv is None else argv
+  argv, titles, suffixes = extract_channel_options(p, argv)
+  args = p.parse_args(argv)
+  if args._doc_suffix is not None or args._doc_title is not None:
+    p.error("N をチャネル番号に置き換えて指定してください (例: --ch0-suffix, --ch1-title)")
+  args.text = PlotText(base_title=args.title, channel_title=titles, channel_suffix=suffixes,
+                       x_label=args.x_label, y_label=args.y_label)
+  return args
 
 
 def main():
@@ -82,6 +111,7 @@ def main():
   print(f"CSV Name: {csv_name}")
   waveform = load_data(csv_path)
   print(waveform.describe())
+  args.text.check_channels(waveform.number_of_channels)
 
   if args.sine_mhz is not None:
     window_interval_ns = 1.0e+3 / args.sine_mhz / 2.0
@@ -110,7 +140,7 @@ def main():
 
   if mode in ("all", "normal"):
     generate_normal_eye_pattern(csv_name, waveform, window_interval_ns, threshold=args.threshold,
-                                sine_freq_mhz=args.sine_mhz, outdir=args.outdir, clock=args.clock)
+                                sine_freq_mhz=args.sine_mhz, outdir=args.outdir, clock=args.clock, text=args.text)
 
   if mode in ("all", "uart"):
     data = waveform.data
@@ -118,13 +148,13 @@ def main():
     cwd = os.getcwd()
     os.chdir(args.outdir)
     try:
-      generate_simple_eye_pattern(csv_name, bit_rate_mbps, samples_per_window, sample_interval_ns, data, names)
-      generate_all_channels_overlapped_eye_pattern(csv_name, bit_rate_mbps, samples_per_window, sample_interval_ns, data, names)
+      generate_simple_eye_pattern(csv_name, bit_rate_mbps, samples_per_window, sample_interval_ns, data, names, args.text)
+      generate_all_channels_overlapped_eye_pattern(csv_name, bit_rate_mbps, samples_per_window, sample_interval_ns, data, names, args.text)
 
       max_continuous_bits_length = 10
       continuous_bits_data = collect_continuous_bits_data(max_continuous_bits_length, samples_per_window=samples_per_window, data=data)
-      generate_continuous_bits_eye_pattern(csv_name, bit_rate_mbps, samples_per_window, sample_interval_ns, continuous_bits_data, names)
-      generate_all_channels_overlapped_continuous_bits_eye_pattern(csv_name, bit_rate_mbps, samples_per_window, sample_interval_ns, continuous_bits_data, names)
+      generate_continuous_bits_eye_pattern(csv_name, bit_rate_mbps, samples_per_window, sample_interval_ns, continuous_bits_data, names, args.text)
+      generate_all_channels_overlapped_continuous_bits_eye_pattern(csv_name, bit_rate_mbps, samples_per_window, sample_interval_ns, continuous_bits_data, names, args.text)
     finally:
       os.chdir(cwd)
 

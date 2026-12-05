@@ -6,6 +6,8 @@ Generate eye-pattern from CSV data.
 ```
 python3 main.py <csv> [bit_rate_mbps] [--mode all|normal|uart] [--sine-mhz F]
                 [--threshold V] [--clock auto|fit|nominal] [--outdir DIR]
+                [--title TEXT] [--chN-suffix TEXT] [--chN-title TEXT]
+                [--x-label TEXT] [--y-label TEXT]
 ```
 
 - Sample interval, record length, zero index, channel names and units are read from the
@@ -17,6 +19,10 @@ python3 main.py <csv> [bit_rate_mbps] [--mode all|normal|uart] [--sine-mhz F]
 - All eyes are drawn as density maps (number of traces per time/voltage cell, log scale)
   instead of semi-transparent lines; overlapped plots blend one colour per channel.
 - `--sine-mhz F`  : the capture is an F MHz sine wave; the eye is folded on half the period.
+
+- `--title` / `--chN-suffix` / `--chN-title` / `--x-label` / `--y-label` : plot titles and
+  axis labels (N = 0, 1, ... for the CSV's channels). Unspecified ones keep the defaults.
+  See `python3 main.py --help` for details.
 
 Examples:
 

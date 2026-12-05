@@ -5,6 +5,7 @@ import matplotlib
 matplotlib.interactive(False)
 import matplotlib.pyplot as plt
 from eye_density import densify, voltage_quantum, voltage_edges, draw_density
+from plot_text import PlotText
 
 Y_RANGE = (-1.0, 4.0)
 X_BINS_PER_UI = 400
@@ -23,16 +24,16 @@ def folded_histogram(v, samples_per_window, sample_interval_ns, xedges, yedges):
   return np.histogram2d(x, vs[keep], bins=[xedges, yedges])[0], number_of_windows
 
 
-def finish_uart_axes(ax, title):
+def finish_uart_axes(ax, title, text):
   ax.set_ylim(*Y_RANGE)
   ax.set_yticks([0.0, 3.3])
   ax.yaxis.set_major_formatter(plt.FormatStrFormatter('%.1f'))
   ax.set_title(title, fontsize=10)
-  ax.set_xlabel("Time [ns]")
-  ax.set_ylabel("Voltage [V]")
+  ax.set_xlabel(text.xlabel("Time [ns]"))
+  ax.set_ylabel(text.ylabel("Voltage [V]"))
 
 
-def generate_simple_eye_pattern(csv_name, bit_rate_mbps, samples_per_window, sample_interval_ns, data, channel_names=None):
+def generate_simple_eye_pattern(csv_name, bit_rate_mbps, samples_per_window, sample_interval_ns, data, channel_names=None, text=PlotText()):
   print(f"###############################")
   print(f"  Generate Simple Eye-Pattern")
   print(f"###############################")
@@ -48,7 +49,7 @@ def generate_simple_eye_pattern(csv_name, bit_rate_mbps, samples_per_window, sam
     draw_density(ax, hist, xedges, yedges)
     ax.axvline(bit_middle_ns, color="red", linewidth=0.8)
     ax.set_xlim(0.0, window_ns)
-    finish_uart_axes(ax, f"{csv_name} {name}: {bit_rate_mbps} Mbps ({windows} bits)")
+    finish_uart_axes(ax, text.title(csv_name, channel, name, info=f": {bit_rate_mbps} Mbps ({windows} bits)"), text)
     fig.tight_layout()
     fig.savefig(f"{csv_name}_ch{channel}.png", dpi=150)
     plt.close(fig)

@@ -5,6 +5,7 @@ import matplotlib
 matplotlib.interactive(False)
 import matplotlib.pyplot as plt
 from eye_density import windows_histogram, draw_density
+from plot_text import PlotText
 from generate_simple_eye_pattern import finish_uart_axes, uart_voltage_edges
 
 X_BINS_PER_UI = 200
@@ -30,7 +31,7 @@ def all_windows(continuous_bits_data):
   return np.concatenate(w) if w else np.zeros(1)
 
 
-def generate_continuous_bits_eye_pattern(csv_name, bit_rate_mbps, samples_per_window, sample_interval_ns, continuous_bits_data, channel_names=None):
+def generate_continuous_bits_eye_pattern(csv_name, bit_rate_mbps, samples_per_window, sample_interval_ns, continuous_bits_data, channel_names=None, text=PlotText()):
   print(f"#######################################")
   print(f" Generate Continuous Bits Eye-Pattern")
   print(f"#######################################")
@@ -47,7 +48,8 @@ def generate_continuous_bits_eye_pattern(csv_name, bit_rate_mbps, samples_per_wi
       for t, c in zip(gauge_time_ns, gauge_colors):
         ax.axvline(t, color="red" if c == "red" else "#cccccc", linewidth=0.8, linestyle="-" if c == "red" else "--")
       ax.set_xlim(xedges[0], xedges[-1])
-      finish_uart_axes(ax, f"{csv_name} {name}: {bit_rate_mbps} Mbps, {number_of_continuous_bits} identical bit(s) ({len(windows)} edges)")
+      finish_uart_axes(ax, text.title(csv_name, channel, name, detail=f" (n = {number_of_continuous_bits})",
+                                      info=f": {bit_rate_mbps} Mbps, {len(windows)} edges"), text)
       fig.tight_layout()
       fig.savefig(f"{csv_name}_continuous{number_of_continuous_bits}_ch{channel}.png", dpi=150)
       plt.close(fig)
