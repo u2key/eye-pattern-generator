@@ -28,7 +28,6 @@ def parse_args():
   p.add_argument("--threshold", type=np.float64, help="threshold voltage for the normal eye (default: auto)")
   p.add_argument("--clock", choices=["auto", "fit", "nominal"], default="auto",
                  help="normal eye clock: fit = fitted rate, nominal = given rate (default: auto, fit with fallback)")
-  p.add_argument("--alpha", type=np.float64, default=1.0, help="line alpha of the UART specific eyes")
   p.add_argument("--outdir", default=".", help="output directory")
   return p.parse_args()
 
@@ -73,17 +72,17 @@ def main():
 
   if mode in ("all", "uart"):
     data = waveform.data
-    alpha = args.alpha
+    names = waveform.channel_names
     cwd = os.getcwd()
     os.chdir(args.outdir)
     try:
-      generate_simple_eye_pattern(csv_name, bit_rate_mbps, samples_per_window, sample_interval_ns, data, alpha)
-      generate_all_channels_overlapped_eye_pattern(csv_name, bit_rate_mbps, samples_per_window, sample_interval_ns, data, alpha)
+      generate_simple_eye_pattern(csv_name, bit_rate_mbps, samples_per_window, sample_interval_ns, data, names)
+      generate_all_channels_overlapped_eye_pattern(csv_name, bit_rate_mbps, samples_per_window, sample_interval_ns, data, names)
 
       max_continuous_bits_length = 10
       continuous_bits_data = collect_continuous_bits_data(max_continuous_bits_length, samples_per_window=samples_per_window, data=data)
-      generate_continuous_bits_eye_pattern(csv_name, bit_rate_mbps, samples_per_window, sample_interval_ns, continuous_bits_data, alpha)
-      generate_all_channels_overlapped_continuous_bits_eye_pattern(csv_name, bit_rate_mbps, samples_per_window, sample_interval_ns, continuous_bits_data, alpha)
+      generate_continuous_bits_eye_pattern(csv_name, bit_rate_mbps, samples_per_window, sample_interval_ns, continuous_bits_data, names)
+      generate_all_channels_overlapped_continuous_bits_eye_pattern(csv_name, bit_rate_mbps, samples_per_window, sample_interval_ns, continuous_bits_data, names)
     finally:
       os.chdir(cwd)
 

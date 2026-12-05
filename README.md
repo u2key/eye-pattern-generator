@@ -5,7 +5,7 @@ Generate eye-pattern from CSV data.
 
 ```
 python3 main.py <csv> [bit_rate_mbps] [--mode all|normal|uart] [--sine-mhz F]
-                [--threshold V] [--clock auto|fit|nominal] [--alpha A] [--outdir DIR]
+                [--threshold V] [--clock auto|fit|nominal] [--outdir DIR]
 ```
 
 - Sample interval, record length, zero index, channel names and units are read from the
@@ -14,6 +14,8 @@ python3 main.py <csv> [bit_rate_mbps] [--mode all|normal|uart] [--sine-mhz F]
 - `--mode normal` : conventional eye diagram (`normal_eye_*.png`, density map, 2 UI) with
   clock recovery and eye height / width / jitter.
 - `--mode uart`   : UART specific eyes (simple, edge-aligned per run length of identical bits).
+- All eyes are drawn as density maps (number of traces per time/voltage cell, log scale)
+  instead of semi-transparent lines; overlapped plots blend one colour per channel.
 - `--sine-mhz F`  : the capture is an F MHz sine wave; the eye is folded on half the period.
 
 Examples:

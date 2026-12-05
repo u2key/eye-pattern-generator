@@ -17,8 +17,9 @@ import numpy as np
 import matplotlib
 matplotlib.interactive(False)
 import matplotlib.pyplot as plt
-from matplotlib.colors import LinearSegmentedColormap, LogNorm
+from matplotlib.colors import LogNorm
 from edge_detection import find_crossings
+from eye_density import densify, EYE_CMAP
 
 
 def recover_clock(crossings, ui_samples, mode="auto"):
@@ -60,17 +61,6 @@ def recover_clock(crossings, ui_samples, mode="auto"):
   return t0, ui, n, res, "fit"
 
 
-def _densify(v, ybin, samples_per_xbin):
-  """Linear interpolation with enough points that consecutive points are <= 1 bin apart."""
-  dv = np.abs(np.diff(v))
-  k = np.maximum(np.ceil(dv / ybin), np.ceil(1.0 / samples_per_xbin)).astype(np.int64)
-  k = np.clip(k, 1, 64)
-  start = np.repeat(np.arange(len(v) - 1), k)
-  offset = np.arange(k.sum()) - np.repeat(np.cumsum(k) - k, k)
-  s = start + offset / np.repeat(k, k)
-  return s, np.interp(s, np.arange(len(v)), v)
-
-
 X_BINS = 600   # over 2 UI
 
 
@@ -100,7 +90,7 @@ def analyze_channel(v, sample_interval_ns, ui_ns, threshold=None, hysteresis_rat
   y_range = (y_range[0], y_range[0] + y_bins * ybin)
 
   first, last = int(np.ceil(crossings[0])), int(np.floor(crossings[-1]))
-  s, vs = _densify(v[first:last + 1], ybin, ui_fit * 2.0 / X_BINS)
+  s, vs = densify(v[first:last + 1], ybin, ui_fit * 2.0 / X_BINS)
   s = s + first
   phase = (s - t0) / ui_fit          # crossings at integers
   x = np.mod(phase, 1.0) - 0.5        # eye centre at 0, crossings at +-0.5 UI
@@ -154,7 +144,6 @@ def format_metrics(m, units="V", sine=False):
   return "\n".join(lines)
 
 
-EYE_CMAP = LinearSegmentedColormap.from_list("eye", ["#06371f", "#1a8f4e", "#5fd38d", "#d9ffe8"])
 
 
 def generate_normal_eye_pattern(csv_name, waveform, ui_ns, threshold=None, sine_freq_mhz=None, outdir=".", clock="auto"):
