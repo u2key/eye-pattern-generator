@@ -1,2 +1,25 @@
 # eye-pattern-generator
 Generate eye-pattern from CSV data.
+
+## Usage
+
+```
+python3 main.py <csv> [bit_rate_mbps] [--mode all|normal|uart] [--sine-mhz F]
+                [--threshold V] [--clock auto|fit|nominal] [--alpha A] [--outdir DIR]
+```
+
+- Sample interval, record length, zero index, channel names and units are read from the
+  oscilloscope CSV header (Tektronix format; the TIME column is used as a fallback).
+- `bit_rate_mbps` may be omitted when the file name contains `tx<N>` (e.g. `tx10` = 10 Mbps).
+- `--mode normal` : conventional eye diagram (`normal_eye_*.png`, density map, 2 UI) with
+  clock recovery and eye height / width / jitter.
+- `--mode uart`   : UART specific eyes (simple, edge-aligned per run length of identical bits).
+- `--sine-mhz F`  : the capture is an F MHz sine wave; the eye is folded on half the period.
+
+Examples:
+
+```
+python3 main.py data/tx10-raw_ALL.csv                # all eyes, 10 Mbps from the file name
+python3 main.py data/tx15-equ-adj_ALL.csv --mode normal
+python3 main.py sine50.csv --sine-mhz 50 --outdir out
+```
